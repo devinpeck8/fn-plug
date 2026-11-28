@@ -1,0 +1,7 @@
+{
+  "appId": "com.fnplug.throttle",
+  "appName": "The FN Plug",
+  "webDir": "www",
+  "backgroundColor": "#000010",
+  "ios": { "contentInset": "always" }
+}

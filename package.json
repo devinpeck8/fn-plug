@@ -1,0 +1,14 @@
+{
+  "name": "fn-plug",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "assets": "capacitor-assets generate --ios" },
+  "dependencies": {
+    "@capacitor/core": "^6.1.0",
+    "@capacitor/ios": "^6.1.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.0",
+    "@capacitor/assets": "^3.0.5"
+  }
+}
