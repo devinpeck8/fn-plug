@@ -1,0 +1,104 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>The FN Plug</title>
+<style>
+:root{--bg:#000010;--pn:#0a1230;--bl:#1e90ff;--cy:#00d0ff;--tx:#e8f0ff;--rd:#ff3b3b;--gn:#2ecc71}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:15px -apple-system,sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--bl)}
+header img{width:40px;height:40px;border-radius:9px}
+header b{flex:1;font-size:17px}
+#st{width:12px;height:12px;border-radius:50%;background:var(--rd)}#st.on{background:var(--gn)}
+nav{display:flex}nav button{flex:1;padding:12px;background:var(--pn);color:var(--tx);border:0;border-bottom:3px solid transparent;font-size:15px}
+nav button.a{border-color:var(--cy);color:var(--cy)}
+main{flex:1;overflow:auto;padding:12px}.tab{display:none}.tab.a{display:block}
+input{width:100%;padding:12px;margin:4px 0 12px;background:var(--pn);border:1px solid var(--bl);color:var(--tx);border-radius:8px;font-size:16px}
+.btn{padding:14px;border-radius:10px;border:1px solid var(--bl);background:var(--pn);color:var(--tx);font-size:15px}
+.btn.on{background:var(--bl)}.btn.stop{background:var(--rd);border-color:var(--rd);font-weight:700}
+.row{display:flex;gap:8px;margin-bottom:10px}.row>*{flex:1}
+#spd{width:100%;height:56px;accent-color:var(--cy)}
+#big{font-size:56px;font-weight:800;text-align:center;color:var(--cy)}
+.fg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+svg#map{width:100%;height:60vh;background:var(--pn);border:1px solid var(--bl);border-radius:10px;touch-action:none}
+.pad{font-size:12px;opacity:.7;text-align:center;margin-top:8px}
+</style></head><body>
+<header><img src="logo.png"><b>The FN Plug</b><span class="pad" id="pad">no controller</span><div id="st"></div></header>
+<nav><button class="a" data-t="thr">Throttle</button><button data-t="map">Map</button><button data-t="set">Setup</button></nav>
+<main>
+<section class="tab a" id="thr">
+ <div class="row"><input id="adr" type="number" placeholder="Loco address" style="margin:0"><button class="btn" id="acq">Acquire</button></div>
+ <div id="big">0</div>
+ <input id="spd" type="range" min="0" max="100" value="0">
+ <div class="row"><button class="btn" id="rev">◀ Rev</button><button class="btn stop" id="stop">STOP</button><button class="btn on" id="fwd">Fwd ▶</button></div>
+ <div class="fg" id="fns"></div>
+ <div class="pad">Pad: L-stick/triggers speed · A horn · B bell · X light · Y direction · LB/RB stop</div>
+</section>
+<section class="tab" id="map">
+ <div class="row"><button class="btn" id="add">+ Turnout</button><button class="btn" id="edit">Edit: off</button></div>
+ <svg id="map" viewBox="0 0 400 300"></svg>
+ <div class="pad">Tap a turnout to throw/close. Edit mode: drag to move, tap to delete.</div>
+</section>
+<section class="tab" id="set">
+ <label>JMRI host (IP of the computer running JMRI)</label><input id="host" placeholder="192.168.1.50">
+ <label>Port</label><input id="port" value="12080">
+ <button class="btn" id="conn" style="width:100%">Connect</button>
+ <div class="pad">In JMRI: Edit › Preferences › Web Server must be running (default port 12080).</div>
+</section>
+</main>
+<script>
+const $=s=>document.querySelector(s),S=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},P=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let ws,fwd=true,speed=0,acq=false,fstate={},tos=S('tos',[]),editing=false,tstate={};
+$('#host').value=S('host','');$('#port').value=S('port','12080');$('#adr').value=S('adr','');
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.tab').forEach(e=>e.classList.remove('a'));b.classList.add('a');$('#'+b.dataset.t).classList.add('a')});
+function send(o){if(ws&&ws.readyState==1)ws.send(JSON.stringify(o))}
+function connect(){const h=$('#host').value.trim(),p=$('#port').value||12080;P('host',h);P('port',p);if(ws)ws.close();
+ ws=new WebSocket(`ws://${h}:${p}/json`);
+ ws.onopen=()=>{$('#st').classList.add('on');tos.forEach(t=>send({type:'turnout',method:'get',data:{name:t.n}}));setInterval(()=>send({type:'ping'}),15000)};
+ ws.onclose=()=>{$('#st').classList.remove('on');acq=false};
+ ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type=='turnout'){tstate[m.data.name]=m.data.state;draw()}};}
+$('#conn').onclick=connect;
+function acquire(){const a=+$('#adr').value;if(!a)return;P('adr',a);send({type:'throttle',data:{throttle:'T1',address:a}});acq=true;setSpeed(0)}
+$('#acq').onclick=acquire;
+function setSpeed(v){speed=Math.max(0,Math.min(100,Math.round(v)));$('#spd').value=speed;$('#big').textContent=speed;send({type:'throttle',data:{throttle:'T1',speed:speed/100}})}
+$('#spd').oninput=e=>setSpeed(+e.target.value);
+function setDir(f){fwd=f;$('#fwd').classList.toggle('on',f);$('#rev').classList.toggle('on',!f);send({type:'throttle',data:{throttle:'T1',forward:f}})}
+$('#fwd').onclick=()=>setDir(true);$('#rev').onclick=()=>setDir(false);
+function estop(){speed=0;$('#spd').value=0;$('#big').textContent=0;send({type:'throttle',data:{throttle:'T1',speed:-1}})}
+$('#stop').onclick=estop;
+const names={0:'Light',1:'Bell',2:'Horn'};
+for(let i=0;i<=12;i++){const b=document.createElement('button');b.className='btn';b.textContent='F'+i+(names[i]?'\n'+names[i]:'');b.style.whiteSpace='pre';b.id='f'+i;
+ b.onclick=()=>fn(i);$('#fns').appendChild(b)}
+function fn(i,v){fstate[i]=v===undefined?!fstate[i]:v;$('#f'+i).classList.toggle('on',fstate[i]);send({type:'throttle',data:{throttle:'T1',['F'+i]:fstate[i]}})}
+// Map
+const svg=$('#map'),NS='http://www.w3.org/2000/svg';
+function draw(){svg.innerHTML='';tos.forEach((t,i)=>{const g=document.createElementNS(NS,'g');g.dataset.i=i;
+ const s=tstate[t.n],c=s==4?'#ff9f1a':s==2?'#2ecc71':'#667';
+ g.innerHTML=`<circle cx="${t.x}" cy="${t.y}" r="20" fill="${c}" stroke="#1e90ff" stroke-width="3"/><text x="${t.x}" y="${t.y+38}" fill="#e8f0ff" font-size="11" text-anchor="middle">${t.n}</text><text x="${t.x}" y="${t.y+5}" fill="#000" font-size="14" font-weight="700" text-anchor="middle">${s==4?'T':s==2?'C':'?'}</text>`;
+ svg.appendChild(g)})}
+let drag=null,moved=false;
+function pt(e){const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*400,y:(e.clientY-r.top)/r.height*300}}
+svg.onpointerdown=e=>{const g=e.target.closest('g');if(!g)return;drag=+g.dataset.i;moved=false;svg.setPointerCapture(e.pointerId)};
+svg.onpointermove=e=>{if(drag===null||!editing)return;moved=true;const p=pt(e);tos[drag].x=p.x;tos[drag].y=p.y;draw()};
+svg.onpointerup=()=>{if(drag===null)return;const t=tos[drag];
+ if(editing){if(!moved&&confirm('Delete '+t.n+'?'))tos.splice(drag,1);P('tos',tos)}
+ else send({type:'turnout',data:{name:t.n,state:tstate[t.n]==4?2:4}});
+ drag=null;draw()};
+$('#add').onclick=()=>{const n=prompt('JMRI turnout system name (e.g. LT1)');if(!n)return;tos.push({n,x:200,y:150});P('tos',tos);send({type:'turnout',method:'get',data:{name:n}});draw()};
+$('#edit').onclick=()=>{editing=!editing;$('#edit').textContent='Edit: '+(editing?'on':'off');$('#edit').classList.toggle('on',editing)};
+draw();
+// Gamepad (Xbox/PlayStation/MFi)
+let pb=[];
+function loop(){const g=[...navigator.getGamepads()].find(x=>x);
+ if(g){$('#pad').textContent='🎮 '+g.id.slice(0,18);
+  const b=g.buttons.map(x=>x.pressed),ed=i=>b[i]&&!pb[i];
+  if(ed(0))fn(2,true);if(!b[0]&&pb[0])fn(2,false);
+  if(ed(1))fn(1);if(ed(2))fn(0);if(ed(3))setDir(!fwd);
+  if(ed(4)||ed(5))estop();
+  if(ed(12))setSpeed(speed+5);if(ed(13))setSpeed(speed-5);
+  const rt=g.buttons[7]?.value||0,lt=g.buttons[6]?.value||0,y=-(g.axes[1]||0);
+  if(rt>.1)setSpeed(speed+rt*1.5);else if(lt>.1)setSpeed(speed-lt*2.5);else if(Math.abs(y)>.3)setSpeed(speed+y*1.5);
+  pb=b}
+ requestAnimationFrame(loop)}
+addEventListener('gamepadconnected',()=>loop());loop();
+</script></body></html>
