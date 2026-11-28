@@ -43,6 +43,7 @@ svg#map{width:100%;height:60vh;background:var(--pn);border:1px solid var(--bl);b
  <label>JMRI host (IP of the computer running JMRI)</label><input id="host" placeholder="192.168.1.50">
  <label>Port</label><input id="port" value="12080">
  <button class="btn" id="conn" style="width:100%">Connect</button>
+ <div id="msg" style="margin-top:12px;text-align:center;font-size:15px;min-height:44px"></div>
  <div class="pad">In JMRI: Edit › Preferences › Web Server must be running (default port 12080).</div>
 </section>
 </main>
@@ -52,11 +53,18 @@ let ws,fwd=true,speed=0,acq=false,fstate={},tos=S('tos',[]),editing=false,tstate
 $('#host').value=S('host','');$('#port').value=S('port','12080');$('#adr').value=S('adr','');
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.tab').forEach(e=>e.classList.remove('a'));b.classList.add('a');$('#'+b.dataset.t).classList.add('a')});
 function send(o){if(ws&&ws.readyState==1)ws.send(JSON.stringify(o))}
-function connect(){const h=$('#host').value.trim(),p=$('#port').value||12080;P('host',h);P('port',p);if(ws)ws.close();
- ws=new WebSocket(`ws://${h}:${p}/json`);
- ws.onopen=()=>{$('#st').classList.add('on');tos.forEach(t=>send({type:'turnout',method:'get',data:{name:t.n}}));setInterval(()=>send({type:'ping'}),15000)};
- ws.onclose=()=>{$('#st').classList.remove('on');acq=false};
- ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type=='turnout'){tstate[m.data.name]=m.data.state;draw()}};}
+let pingT,failT;
+function say(t,c){const m=$('#msg');m.textContent=t;m.style.color=c||'var(--tx)'}
+function connect(){const h=$('#host').value.trim(),p=$('#port').value||12080;P('host',h);P('port',p);
+ if(!h){say('Enter the JMRI host first','var(--rd)');return}
+ try{if(ws)ws.close()}catch(e){}clearInterval(pingT);clearTimeout(failT);
+ say('Connecting to '+h+':'+p+' ...','var(--cy)');
+ try{ws=new WebSocket(`ws://${h}:${p}/json`)}catch(e){say('Failed to start: '+e.message,'var(--rd)');return}
+ failT=setTimeout(()=>{if(ws.readyState!=1)say('No answer from '+h+':'+p+'. Check Wi-Fi, port 12080, and Settings > The FN Plug > Local Network.','var(--rd)')},6000);
+ ws.onopen=()=>{clearTimeout(failT);say('Connected to JMRI','var(--gn)');$('#st').classList.add('on');tos.forEach(t=>send({type:'turnout',method:'get',data:{name:t.n}}));pingT=setInterval(()=>send({type:'ping'}),15000)};
+ ws.onerror=()=>{say('Connection error. Check the IP, port, and that JMRI web server is running.','var(--rd)')};
+ ws.onclose=()=>{$('#st').classList.remove('on');acq=false;clearInterval(pingT)};
+ ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.type=='turnout'){tstate[m.data.name]=m.data.state;draw()}};}
 $('#conn').onclick=connect;
 function acquire(){const a=+$('#adr').value;if(!a)return;P('adr',a);send({type:'throttle',data:{throttle:'T1',address:a}});acq=true;setSpeed(0)}
 $('#acq').onclick=acquire;
