@@ -11,12 +11,20 @@ jobs:
       - run: npx cap add ios
       - run: npm run assets
       - run: npx cap sync ios
-      - name: Allow ws in Info.plist
+      - name: Network permissions
         run: |
           P=ios/App/App/Info.plist
-          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" $P
-          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true" $P
-          /usr/libexec/PlistBuddy -c "Add :NSLocalNetworkUsageDescription string 'Connect to JMRI on your layout network'" $P
+          B=/usr/libexec/PlistBuddy
+          $B -c "Delete :NSAppTransportSecurity" $P || true
+          $B -c "Add :NSAppTransportSecurity dict" $P
+          $B -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true" $P
+          $B -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoadsInWebContent bool true" $P
+          $B -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" $P
+          $B -c "Delete :NSLocalNetworkUsageDescription" $P || true
+          $B -c "Add :NSLocalNetworkUsageDescription string 'Connect to JMRI on your layout network'" $P
+          $B -c "Delete :NSBonjourServices" $P || true
+          $B -c "Add :NSBonjourServices array" $P
+          $B -c "Add :NSBonjourServices:0 string _http._tcp" $P
       - name: Build
         run: |
           cd ios/App
