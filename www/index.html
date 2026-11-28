@@ -233,6 +233,7 @@ catch(e){}
 };
 
 let ws;
+let throttleName='';
 let fwd=true;
 let speed=0;
 let acq=false;
@@ -298,7 +299,7 @@ $('#st').classList.remove('on');
 
 say('Connecting to '+h+':'+p+' ...','var(--cy)');
 
-const url=`ws://${h}:${p}/json`;
+const url=`ws://${h}:${p}/json/v5`;
 
 let socket;
 
@@ -333,11 +334,7 @@ say('Connected to JMRI!','var(--gn)');
 $('#st').classList.add('on');
 
 tos.forEach(t=>{
-send({
-type:'turnout',
-method:'get',
-data:{name:t.n}
-});
+send({type:'turnout',data:{name:t.n}});
 });
 
 pingT=setInterval(()=>{
@@ -400,11 +397,15 @@ return;
 }
 
 if(m.type==='turnout'&&m.data){
-
 tstate[m.data.name]=m.data.state;
-
 draw();
+}
 
+if(m.type==='throttle'&&m.data&&m.data.name===throttleName){
+const d=m.data;
+if(typeof d.speed==='number'&&d.speed>=0){speed=Math.round(d.speed*100);$('#spd').value=speed;$('#big').textContent=speed;}
+if(typeof d.forward==='boolean'){fwd=d.forward;$('#fwd').classList.toggle('on',fwd);$('#rev').classList.toggle('on',!fwd);}
+for(let i=0;i<=12;i++){if(typeof d['F'+i]==='boolean'){fstate[i]=d['F'+i];$('#f'+i).classList.toggle('on',fstate[i]);}}
 }
 
 };
@@ -420,7 +421,7 @@ function acquire(){
 
 const a=+$('#adr').value;
 
-if(!a)return;
+if(!Number.isInteger(a)||a<1){say('Enter a valid locomotive address.','var(--rd)');return;}
 
 if(!ws||ws.readyState!==WebSocket.OPEN){
 
@@ -432,15 +433,11 @@ return;
 
 P('adr',a);
 
-send({
-type:'throttle',
-data:{
-throttle:'T1',
-address:a
-}
-});
-
+if(acq&&throttleName){send({type:'throttle',method:'post',data:{name:throttleName,release:null}});}
+throttleName='FNPlug_'+a;
 acq=true;
+
+send({type:'throttle',data:{name:throttleName,address:a}});
 
 setSpeed(0);
 
@@ -459,13 +456,7 @@ $('#spd').value=speed;
 
 $('#big').textContent=speed;
 
-send({
-type:'throttle',
-data:{
-throttle:'T1',
-speed:speed/100
-}
-});
+if(acq&&throttleName)send({type:'throttle',method:'post',data:{name:throttleName,speed:speed/100}});
 
 }
 
@@ -482,13 +473,7 @@ $('#fwd').classList.toggle('on',f);
 
 $('#rev').classList.toggle('on',!f);
 
-send({
-type:'throttle',
-data:{
-throttle:'T1',
-forward:f
-}
-});
+if(acq&&throttleName)send({type:'throttle',method:'post',data:{name:throttleName,forward:f}});
 
 }
 
@@ -506,13 +491,7 @@ $('#spd').value=0;
 
 $('#big').textContent=0;
 
-send({
-type:'throttle',
-data:{
-throttle:'T1',
-speed:-1
-}
-});
+if(acq&&throttleName)send({type:'throttle',method:'post',data:{name:throttleName,speed:-1}});
 
 }
 
@@ -551,13 +530,7 @@ fstate[i]=v===undefined?!fstate[i]:v;
 
 $('#f'+i).classList.toggle('on',fstate[i]);
 
-send({
-type:'throttle',
-data:{
-throttle:'T1',
-['F'+i]:fstate[i]
-}
-});
+if(acq&&throttleName)send({type:'throttle',method:'post',data:{name:throttleName,['F'+i]:fstate[i]}});
 
 }
 
@@ -656,13 +629,7 @@ P('tos',tos);
 
 }else{
 
-send({
-type:'turnout',
-data:{
-name:t.n,
-state:tstate[t.n]==4?2:4
-}
-});
+send({type:'turnout',method:'post',data:{name:t.n,state:tstate[t.n]==4?2:4}});
 
 }
 
