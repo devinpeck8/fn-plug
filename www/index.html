@@ -448,15 +448,33 @@ $('#acq').onclick=acquire;
 
 // SPEED CONTROL
 
+let speedSendTimer=null;
+let queuedSpeed=null;
+let lastSentSpeed=null;
+
+// Keep the display instant, but combine rapid slider/gamepad updates so
+// JMRI receives the newest speed instead of a backlog of stale commands.
+function flushSpeed(){
+if(speedSendTimer){clearTimeout(speedSendTimer);speedSendTimer=null;}
+if(queuedSpeed===null||!acq||!throttleName)return;
+const value=queuedSpeed;
+queuedSpeed=null;
+if(value===lastSentSpeed)return;
+send({type:'throttle',method:'post',data:{name:throttleName,speed:value/100}});
+lastSentSpeed=value;
+}
+
 function setSpeed(v){
 
 speed=Math.max(0,Math.min(100,Math.round(v)));
 
 $('#spd').value=speed;
-
 $('#big').textContent=speed;
 
-if(acq&&throttleName)send({type:'throttle',method:'post',data:{name:throttleName,speed:speed/100}});
+if(!acq||!throttleName)return;
+if(speed===lastSentSpeed&&queuedSpeed===null)return;
+queuedSpeed=speed;
+if(!speedSendTimer)speedSendTimer=setTimeout(flushSpeed,40);
 
 }
 
@@ -491,6 +509,9 @@ $('#spd').value=0;
 
 $('#big').textContent=0;
 
+if(speedSendTimer){clearTimeout(speedSendTimer);speedSendTimer=null;}
+queuedSpeed=null;
+lastSentSpeed=null;
 if(acq&&throttleName)send({type:'throttle',method:'post',data:{name:throttleName,speed:-1}});
 
 }
