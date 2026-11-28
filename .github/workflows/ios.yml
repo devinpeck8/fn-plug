@@ -1,5 +1,7 @@
-name: Build unsigned IPA
+name: Build and publish FN Plug
 on: [workflow_dispatch, push]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: macos-latest
@@ -34,3 +36,18 @@ jobs:
           zip -r ../../FNPlug.ipa Payload
       - uses: actions/upload-artifact@v4
         with: { name: FNPlug-ipa, path: FNPlug.ipa }
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.1
+          name: The FN Plug v1.0.1
+          body: |
+            Latest public build of The FN Plug.
+
+            Includes improved throttle command handling intended to reduce lag when changing locomotive speed.
+
+            This is an unsigned iOS IPA. Sign it with your iOS signing service before installing.
+          files: FNPlug.ipa
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
