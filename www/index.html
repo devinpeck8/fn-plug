@@ -177,7 +177,7 @@ margin-top:8px
 <div class="fg" id="fns"></div>
 
 <div class="pad">
-Pad: L-stick/triggers speed · A horn · B bell · X light · Y direction · LB/RB stop
+Pad: L-stick/triggers speed · A horn · B bell · X light · Y direction · D-pad ← Call Tower · D-pad → Crew Talk · LB/RB stop
 </div>
 
 </section>
@@ -272,6 +272,21 @@ const m=$('#msg');
 m.textContent=t;
 m.style.color=c||'var(--tx)';
 }
+
+
+// KEEP THE DISPLAY AWAKE WHILE FN PLUG IS OPEN
+// Native iOS builds also disable the idle timer in AppDelegate.
+let screenWakeLock=null;
+async function requestScreenWakeLock(){
+  if(!('wakeLock' in navigator)||document.visibilityState!=='visible')return;
+  try{screenWakeLock=await navigator.wakeLock.request('screen');}
+  catch(e){console.warn('Screen Wake Lock unavailable:',e);}
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible')requestScreenWakeLock();
+  else screenWakeLock=null;
+});
+requestScreenWakeLock();
 
 // JMRI CONNECTION
 
@@ -405,7 +420,7 @@ if(m.type==='throttle'&&m.data&&m.data.name===throttleName){
 const d=m.data;
 if(typeof d.speed==='number'&&d.speed>=0){speed=Math.round(d.speed*100);$('#spd').value=speed;$('#big').textContent=speed;}
 if(typeof d.forward==='boolean'){fwd=d.forward;$('#fwd').classList.toggle('on',fwd);$('#rev').classList.toggle('on',!fwd);}
-for(let i=0;i<=12;i++){if(typeof d['F'+i]==='boolean'){fstate[i]=d['F'+i];$('#f'+i).classList.toggle('on',fstate[i]);}}
+for(let i=0;i<=14;i++){if(typeof d['F'+i]==='boolean'){fstate[i]=d['F'+i];$('#f'+i).classList.toggle('on',fstate[i]);}}
 }
 
 };
@@ -524,10 +539,12 @@ $('#stop').onclick=estop;
 const names={
 0:'Light',
 1:'Bell',
-2:'Horn'
+2:'Horn',
+13:'Call Tower',
+14:'Crew Talk'
 };
 
-for(let i=0;i<=12;i++){
+for(let i=0;i<=14;i++){
 
 const b=document.createElement('button');
 
@@ -730,6 +747,12 @@ if(ed(4)||ed(5))estop();
 if(ed(12))setSpeed(speed+5);
 
 if(ed(13))setSpeed(speed-5);
+
+// D-pad left/right send momentary JMRI function commands.
+if(ed(14))fn(13,true);
+if(!b[14]&&pb[14])fn(13,false);
+if(ed(15))fn(14,true);
+if(!b[15]&&pb[15])fn(14,false);
 
 const rt=g.buttons[7]?.value||0;
 

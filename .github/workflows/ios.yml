@@ -13,6 +13,18 @@ jobs:
       - run: npx cap add ios
       - run: npm run assets
       - run: npx cap sync ios
+      - name: Keep screen awake while app is open
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('ios/App/App/AppDelegate.swift')
+          s = p.read_text()
+          needle = 'func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {'
+          if needle not in s:
+              raise SystemExit('Could not find AppDelegate launch method; refusing to build without screen-awake support')
+          s = s.replace(needle, needle + '\\n        UIApplication.shared.isIdleTimerDisabled = true', 1)
+          p.write_text(s)
+          PY
       - name: Network permissions
         run: |
           P=ios/App/App/Info.plist
@@ -39,12 +51,17 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.1
-          name: The FN Plug v1.0.1
+          tag_name: v1.0.2
+          name: The FN Plug v1.0.2
           body: |
-            Latest public build of The FN Plug.
+            The FN Plug v1.0.2 adds:
 
-            Includes improved throttle command handling intended to reduce lag when changing locomotive speed.
+            - Keep Screen Awake while the app is open.
+            - D-pad left: Call Tower (JMRI function F13).
+            - D-pad right: Crew Talk (JMRI function F14).
+            - On-screen Call Tower and Crew Talk function controls.
+
+            Note: Crew Talk and Call Tower are currently sent as generic JMRI function commands F14 and F13. Their actual sound behavior depends on locomotive and command-station support; native MTH DCS command integration is not included in this release.
 
             This is an unsigned iOS IPA. Sign it with your iOS signing service before installing.
           files: FNPlug.ipa

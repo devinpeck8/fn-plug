@@ -13,7 +13,8 @@ The FN Plug is a touch-friendly train controller for iPhone and web browsers. It
 - **Live locomotive throttle** — adjust speed with a responsive on-screen slider.
 - **Direction control** — switch between forward and reverse.
 - **Emergency stop** — send a stop command directly from the controller.
-- **Locomotive functions** — access function buttons F0–F12 for supported JMRI throttle functions.
+- **Locomotive functions** — access function buttons F0–F14 for supported JMRI throttle functions.
+- **Keep Screen Awake** — prevents the iPhone display from automatically sleeping while FN Plug is open.
 - **Turnout panel** — view, add, position, and operate turnouts from an interactive map.
 - **Game controller support** — use compatible USB or Bluetooth gamepads through the browser Gamepad API.
 - **JMRI connectivity** — communicate with JMRI over your layout's Wi-Fi network using its JSON WebSocket interface.
@@ -21,7 +22,7 @@ The FN Plug is a touch-friendly train controller for iPhone and web browsers. It
 
 ## Controller support
 
-The FN Plug reads a connected gamepad through the browser's Gamepad API. The exact button layout depends on the controller and browser, but the current default mapping is:
+The FN Plug reads a connected gamepad through the browser's Gamepad API. D-pad left/right send momentary JMRI F13/F14 commands; the locomotive and command station must support the assigned functions. These labels do not provide native MTH DCS CrewTalk/TowerCom protocol support. The exact button layout depends on the controller and browser, but the current default mapping is:
 
 | Controller input | Action |
 | --- | --- |
@@ -31,6 +32,8 @@ The FN Plug reads a connected gamepad through the browser's Gamepad API. The exa
 | Y / top face button | Toggle direction |
 | Left or right shoulder button | Emergency stop |
 | D-pad up / down | Increase / decrease speed |
+| D-pad left | Momentary F13 (labeled Call Tower) |
+| D-pad right | Momentary F14 (labeled Crew Talk) |
 | Right trigger | Increase speed proportionally |
 | Left trigger | Decrease speed proportionally |
 | Left stick vertical axis | Adjust speed |
