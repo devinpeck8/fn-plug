@@ -58,10 +58,10 @@ jobs:
 
             - Keep Screen Awake while the app is open.
             - D-pad left: Call Tower (JMRI function F13).
-            - D-pad right: Crew Talk (JMRI function F14).
+            - D-pad right: Crew Talk (JMRI function F6).
             - On-screen Call Tower and Crew Talk function controls.
 
-            Note: Crew Talk and Call Tower are currently sent as generic JMRI function commands F14 and F13. Their actual sound behavior depends on locomotive and command-station support; native MTH DCS command integration is not included in this release.
+            Note: Crew Talk and Call Tower are currently sent as generic JMRI function commands F6 (Crew Talk) and F13 (Call Tower). Their actual sound behavior depends on locomotive and command-station support; native MTH DCS command integration is not included in this release.
 
             This is an unsigned iOS IPA. Sign it with your iOS signing service before installing.
           files: FNPlug.ipa

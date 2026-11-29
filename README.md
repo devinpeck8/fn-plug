@@ -22,7 +22,7 @@ The FN Plug is a touch-friendly train controller for iPhone and web browsers. It
 
 ## Controller support
 
-The FN Plug reads a connected gamepad through the browser's Gamepad API. D-pad left/right send momentary JMRI F13/F14 commands; the locomotive and command station must support the assigned functions. These labels do not provide native MTH DCS CrewTalk/TowerCom protocol support. The exact button layout depends on the controller and browser, but the current default mapping is:
+The FN Plug reads a connected gamepad through the browser's Gamepad API. D-pad left sends momentary JMRI F13 (Call Tower), and D-pad right sends momentary JMRI F6 (Crew Talk); the locomotive and command station must support the assigned functions. These labels do not provide native MTH DCS CrewTalk/TowerCom protocol support. The exact button layout depends on the controller and browser, but the current default mapping is:
 
 | Controller input | Action |
 | --- | --- |
@@ -33,7 +33,7 @@ The FN Plug reads a connected gamepad through the browser's Gamepad API. D-pad l
 | Left or right shoulder button | Emergency stop |
 | D-pad up / down | Increase / decrease speed |
 | D-pad left | Momentary F13 (labeled Call Tower) |
-| D-pad right | Momentary F14 (labeled Crew Talk) |
+| D-pad right | Momentary F6 (labeled Crew Talk) |
 | Right trigger | Increase speed proportionally |
 | Left trigger | Decrease speed proportionally |
 | Left stick vertical axis | Adjust speed |

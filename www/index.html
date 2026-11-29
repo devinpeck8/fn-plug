@@ -540,8 +540,8 @@ const names={
 0:'Light',
 1:'Bell',
 2:'Horn',
-13:'Call Tower',
-14:'Crew Talk'
+6:'Crew Talk',
+13:'Call Tower'
 };
 
 for(let i=0;i<=14;i++){
@@ -751,8 +751,8 @@ if(ed(13))setSpeed(speed-5);
 // D-pad left/right send momentary JMRI function commands.
 if(ed(14))fn(13,true);
 if(!b[14]&&pb[14])fn(13,false);
-if(ed(15))fn(14,true);
-if(!b[15]&&pb[15])fn(14,false);
+if(ed(15))fn(6,true);
+if(!b[15]&&pb[15])fn(6,false);
 
 const rt=g.buttons[7]?.value||0;
 
