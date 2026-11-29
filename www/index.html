@@ -327,6 +327,13 @@ $('#st').classList.remove('on');
 
 say('Connecting to '+h+':'+p+' ...','var(--cy)');
 
+// GitHub Pages is HTTPS. Browsers block insecure ws:// connections
+// from HTTPS pages, so explain the real cause before attempting the socket.
+if(location.protocol==='https:'){
+  say('Secure connection required: this FN Plug page uses HTTPS, but JMRI is using ws://. Safari blocks this. JMRI needs a secure WSS reverse-proxy address before this web app can connect.','var(--rd)');
+  return;
+}
+
 const url=`ws://${h}:${p}/json/v5`;
 
 let socket;
