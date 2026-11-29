@@ -25,8 +25,6 @@ jobs:
           cp assets/icon-only.png www/assets/icon-only.png
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
       - name: Upload web app
         uses: actions/upload-pages-artifact@v3
         with:
