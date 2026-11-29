@@ -5,6 +5,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>The FN Plug</title>
+<meta name="theme-color" content="#000010">
+<meta name="description" content="The FN Plug is a Wi-Fi model railroad throttle for JMRI, with locomotive, turnout, and game controller support.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FN Plug">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./assets/icon-only.png">
 
 <style>
 :root{
@@ -213,6 +220,12 @@ Connect
 
 <div class="pad">
 In JMRI: Edit › Preferences › Web Server must be running (default port 12080).
+</div>
+<div style="margin-top:18px;padding:14px;background:var(--pn);border:1px solid var(--bl);border-radius:10px">
+  <b>Install The FN Plug</b>
+  <p style="line-height:1.5;margin:8px 0">On iPhone: open this page in Safari, tap Share, choose <b>Add to Home Screen</b>, then tap Add.</p>
+  <p style="line-height:1.5;margin:8px 0">On Android: open this page in Chrome and use the browser menu's <b>Install app</b> or <b>Add to Home screen</b> option.</p>
+  <p class="pad">The web app needs an active connection to your JMRI computer to control trains. Offline caching only keeps the app shell available.</p>
 </div>
 
 </section>
@@ -783,6 +796,15 @@ requestAnimationFrame(loop);
 addEventListener('gamepadconnected',()=>loop());
 
 loop();
+
+// Register the PWA service worker so the app shell can load offline.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => {
+      console.warn('FN Plug service worker registration failed:', err);
+    });
+  });
+}
 
 </script>
 </body>

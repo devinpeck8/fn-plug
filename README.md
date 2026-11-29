@@ -4,7 +4,7 @@
 
 The FN Plug is a touch-friendly train controller for iPhone and web browsers. It connects to a JMRI installation over your local network and gives you convenient controls for locomotive speed, direction, functions, and turnouts — with game controller support built in.
 
-> **Project status:** Active development. The current iOS package is distributed as an unsigned IPA through GitHub Actions artifacts and Releases. It must be signed before it can be installed on an iPhone. Web deployment to a custom domain is planned; this repository contains the web app source.
+> **Project status:** Active development. The iOS package is distributed as an unsigned IPA through GitHub Actions artifacts and Releases. The browser app is configured for GitHub Pages as an installable Progressive Web App (PWA).
 
 ---
 
@@ -66,6 +66,18 @@ The default port may be different if you changed the JMRI Web Server configurati
 7. Use the speed, direction, function, turnout, or gamepad controls.
 
 **Network note:** The app is designed to connect to a JMRI server on your own local network. Your device must be able to reach the JMRI computer, and the computer's firewall must allow the configured JMRI port. Do not expose your JMRI server directly to the public internet.
+
+## Install the web app
+
+The web app is configured for GitHub Pages and can be added to a phone's Home Screen after the Pages deployment is enabled and completes.
+
+- **iPhone:** Open the published site in Safari, tap Share, choose **Add to Home Screen**, and tap Add.
+- **Android:** Open the site in Chrome and choose **Install app** or **Add to Home screen** from the browser menu.
+- **Offline:** The service worker caches the app shell. A live connection to JMRI is still required to control locomotives and turnouts.
+
+GitHub Pages URL (after deployment is enabled): `https://devinpeck8.github.io/fn-plug/`.
+
+**JMRI network note:** GitHub Pages serves this PWA over HTTPS. The current JMRI connection uses an insecure `ws://` WebSocket, which browsers may block as mixed content from an HTTPS page. A secure WebSocket endpoint or same-network HTTPS reverse proxy is needed for reliable browser-based control. Do not expose JMRI directly to the public internet.
 
 ## Download
 

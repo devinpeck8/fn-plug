@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "The FN Plug",
+  "short_name": "FN Plug",
+  "description": "A Wi-Fi model railroad throttle for JMRI with locomotive, turnout, and game controller support.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#000010",
+  "theme_color": "#000010",
+  "icons": [
+    {
+      "src": "./assets/icon-only.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
