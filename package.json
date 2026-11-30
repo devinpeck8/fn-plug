@@ -1,6 +1,6 @@
 {
   "name": "fn-plug",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "private": true,
   "scripts": {
     "assets": "capacitor-assets generate --ios",
