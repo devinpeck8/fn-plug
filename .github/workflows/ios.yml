@@ -9,7 +9,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - run: npm install
+      - name: Install dependencies (retry transient download failures)
+        run: |
+          for attempt in 1 2 3; do
+            if npm install --fetch-retries=5 --fetch-timeout=120000; then exit 0; fi
+            echo "npm install attempt $attempt failed; retrying in 15 seconds..."
+            sleep 15
+          done
+          echo "npm install failed after 3 attempts"
+          exit 1
       - run: npm run build:bluetooth
       - run: npx cap add ios
       - run: npm run assets
