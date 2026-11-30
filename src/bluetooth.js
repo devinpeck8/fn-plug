@@ -13,8 +13,10 @@ const setStatus = (message, color) => {
   el.style.color = color || 'var(--tx)';
 };
 
-function isDieselLocomotive(name) {
-  return /lionel|lionchief|lions?chief/i.test(name || '');
+// Only show devices whose advertised Bluetooth name identifies a model train,
+ // locomotive, or known model-railroad manufacturer. Unrelated devices stay hidden.
+function isTrainDevice(name) {
+  return /lionel|lionchief|mth|railking|proto[- ]?sound|bachmann|hornby|marklin|märklin|atlas|kato|digitrax|tcs|esu|lgb|piko|roco|fleischmann|model railroad|model railway|locomotive|\bloco\b|\btrain\b/i.test(name || '');
 }
 
 function renderDevices() {
@@ -35,9 +37,9 @@ function renderDevices() {
     const title = document.createElement('b');
     title.textContent = device.name || 'Unnamed Bluetooth device';
     const kind = document.createElement('small');
-    kind.textContent = isDieselLocomotive(device.name)
-      ? 'Diesel locomotive · Bluetooth'
-      : 'Bluetooth device · locomotive not identified';
+    kind.textContent = /lionel|lionchief|lions?chief/i.test(device.name || '')
+      ? 'Lionel / LionChief train · Bluetooth'
+      : 'Model train device · Bluetooth';
     const id = document.createElement('small');
     id.textContent = 'Device: ' + device.deviceId;
     const action = document.createElement('button');
@@ -69,7 +71,9 @@ async function startScan() {
     await BleClient.requestLEScan({ allowDuplicates: false }, result => {
       const device = result.device;
       if (!device?.deviceId) return;
-      const name = device.name || result.localName || 'Unnamed Bluetooth device';
+      const name = device.name || result.localName || '';
+      // Do not add phones, headphones, speakers, watches, or unnamed devices.
+      if (!isTrainDevice(name)) return;
       devices.set(device.deviceId, { deviceId: device.deviceId, name });
       renderDevices();
     });
