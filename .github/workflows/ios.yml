@@ -9,7 +9,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - run: npm install
+      - name: Install dependencies with retry for transient downloads
+        run: |
+          for attempt in 1 2 3; do
+            if npm install --fetch-retries=5 --fetch-timeout=120000; then exit 0; fi
+            echo "npm install attempt $attempt failed; retrying in 15 seconds..."
+            sleep 15
+          done
+          exit 1
       - run: npx cap add ios
       - run: npm run assets
       - run: npx cap sync ios
@@ -46,7 +53,7 @@ jobs:
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
           mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/App.app Payload/
-          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.0.3" Payload/App.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.0.5" Payload/App.app/Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${GITHUB_RUN_NUMBER}" Payload/App.app/Info.plist
           # Apply an ad-hoc signature and generate CodeResources so cloud signing
           # services can replace it with the registered device's distribution signature.
@@ -62,10 +69,10 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.3
-          name: The FN Plug v1.0.3
+          tag_name: v1.0.5
+          name: The FN Plug v1.0.5
           body: |
-            The FN Plug v1.0.3:
+            The FN Plug v1.0.5 (Bluetooth removed):
             - Fixes app startup and navigation tabs.
             - Fixes the turnout map selector.
             - D-pad left: Call Tower (JMRI function F11).
