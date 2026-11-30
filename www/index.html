@@ -168,6 +168,7 @@ margin-top:8px
 <nav>
 <button class="a" data-t="thr">Throttle</button>
 <button data-t="roster">Saved Trains</button>
+<button data-t="bluetooth">Bluetooth</button>
 <button data-t="map">Map</button>
 <button data-t="set">Setup</button>
 </nav>
@@ -213,6 +214,15 @@ Pad: L-stick/triggers speed · A horn · B bell · X light · Y direction · D-p
 <img id="photoPreview" class="photo-preview" alt="Selected train preview">
 <button class="btn on" id="saveLoco" style="width:100%">Save Train</button>
 <div id="locoList" class="train-grid"></div>
+</section>
+
+<section class="tab" id="bluetooth">
+<h3 style="margin:4px 0 12px">Bluetooth Locomotive</h3>
+<p class="pad" style="text-align:left;margin:0 0 12px">Scan for nearby Bluetooth Low Energy locomotives. Lionel/LionChief devices will be labeled as diesel locomotives when their advertised name identifies them.</p>
+<div class="row"><button class="btn on" id="bleScan">Scan for Locomotive</button><button class="btn" id="bleStop">Stop Scan</button></div>
+<div id="bleStatus" style="margin:10px 0;min-height:24px">Bluetooth is ready. Tap Scan for Locomotive.</div>
+<div id="bleDevices" class="train-grid"></div>
+<div class="pad" style="text-align:left;margin-top:14px">Pairing connects to the locomotive over Bluetooth. This screen does not yet send throttle, horn, or bell commands; those require the locomotive-specific control protocol.</div>
 </section>
 
 <section class="tab" id="map">
@@ -965,6 +975,7 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+<script src="./bluetooth.bundle.js"></script>
 </script>
 </body>
 </html>
