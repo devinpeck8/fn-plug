@@ -138,6 +138,14 @@ border:1px solid var(--bl);
 border-radius:10px;
 touch-action:none
 }
+.train-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:14px}
+.train-card{background:var(--pn);border:1px solid var(--bl);border-radius:10px;padding:10px;min-width:0}
+.train-card img{width:100%;height:110px;object-fit:contain;background:#05091b;border-radius:7px}
+.train-card b{display:block;margin:8px 0 4px;overflow-wrap:anywhere}
+.train-card small{display:block;opacity:.75;margin-bottom:9px}
+.train-card .row{margin:0}
+.train-card .btn{padding:9px;font-size:13px}
+.photo-preview{width:100%;max-height:180px;object-fit:contain;background:#05091b;border-radius:8px;margin:4px 0 12px;display:none}
 .pad{
 font-size:12px;
 opacity:.7;
@@ -158,6 +166,7 @@ margin-top:8px
 
 <nav>
 <button class="a" data-t="thr">Throttle</button>
+<button data-t="roster">Saved Trains</button>
 <button data-t="map">Map</button>
 <button data-t="set">Setup</button>
 </nav>
@@ -187,6 +196,22 @@ margin-top:8px
 Pad: L-stick/triggers speed · A horn · B bell · X light · Y direction · D-pad ← Call Tower · D-pad → Crew Talk · LB/RB stop
 </div>
 
+</section>
+
+<section class="tab" id="roster">
+<h3 style="margin:4px 0 12px">Saved Trains</h3>
+<p class="pad" style="text-align:left;margin:0 0 12px">Save your locomotives here. Photos are stored on this device. You can upload a picture saved from the internet to Photos or Files.</p>
+<label>Train name</label>
+<input id="locoName" placeholder="e.g. Western Maryland Challenger">
+<label>Model</label>
+<input id="locoModel" placeholder="e.g. MTH Proto-Sound 2.0">
+<label>JMRI locomotive address</label>
+<input id="locoAddress" type="number" min="1" placeholder="e.g. 3">
+<label>Train picture (from Photos or Files)</label>
+<input id="locoPhoto" type="file" accept="image/*">
+<img id="photoPreview" class="photo-preview" alt="Selected train preview">
+<button class="btn on" id="saveLoco" style="width:100%">Save Train</button>
+<div id="locoList" class="train-grid"></div>
 </section>
 
 <section class="tab" id="map">
@@ -251,7 +276,7 @@ let fwd=true;
 let speed=0;
 let acq=false;
 let fstate={};
-let tos=S('tos',[]);
+let tos=S('tos',[]);\nlet locos=S('fnplug_locos',[]);\nlet pendingPhoto='';
 let editing=false;
 let tstate={};
 
@@ -592,6 +617,130 @@ if(acq&&throttleName)send({type:'throttle',method:'post',data:{name:throttleName
 
 }
 
+
+// SAVED LOCOMOTIVE ROSTER
+const photoInput=$('#locoPhoto');
+const photoPreview=$('#photoPreview');
+
+photoInput.onchange=async()=>{
+  const file=photoInput.files&&photoInput.files[0];
+  pendingPhoto='';
+  photoPreview.style.display='none';
+  if(!file)return;
+  if(!file.type.startsWith('image/')){say('Choose an image file.','var(--rd)');photoInput.value='';return;}
+  try{
+    pendingPhoto=await compressTrainPhoto(file);
+    photoPreview.src=pendingPhoto;
+    photoPreview.style.display='block';
+    say('Train picture ready.','var(--gn)');
+  }catch(e){
+    say('Could not load that picture. Try another image.','var(--rd)');
+  }
+};
+
+function compressTrainPhoto(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onerror=()=>reject(reader.error);
+    reader.onload=()=>{
+      const img=new Image();
+      img.onerror=reject;
+      img.onload=()=>{
+        const max=720;
+        const scale=Math.min(1,max/Math.max(img.width,img.height));
+        const canvas=document.createElement('canvas');
+        canvas.width=Math.max(1,Math.round(img.width*scale));
+        canvas.height=Math.max(1,Math.round(img.height*scale));
+        const ctx=canvas.getContext('2d');
+        ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        resolve(canvas.toDataURL('image/jpeg',0.76));
+      };
+      img.src=reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderLocos(){
+  const list=$('#locoList');
+  list.innerHTML='';
+  if(!locos.length){
+    const empty=document.createElement('p');
+    empty.className='pad';
+    empty.textContent='No saved trains yet. Add your first locomotive above.';
+    list.appendChild(empty);
+    return;
+  }
+  locos.forEach(l=>{
+    const card=document.createElement('div');
+    card.className='train-card';
+    const img=document.createElement('img');
+    img.alt=l.name+' picture';
+    if(l.photo)img.src=l.photo;
+    else img.style.visibility='hidden';
+    const name=document.createElement('b');
+    name.textContent=l.name;
+    const detail=document.createElement('small');
+    detail.textContent=(l.model?l.model+' · ':'')+'Address '+l.address;
+    const actions=document.createElement('div');
+    actions.className='row';
+    const use=document.createElement('button');
+    use.className='btn on';
+    use.textContent='Use';
+    use.onclick=()=>{
+      $('#adr').value=l.address;
+      P('adr',l.address);
+      document.querySelectorAll('nav button,.tab').forEach(e=>e.classList.remove('a'));
+      document.querySelector('nav button[data-t="thr"]').classList.add('a');
+      $('#thr').classList.add('a');
+      if(ws&&ws.readyState===WebSocket.OPEN)acquire();
+      else say('Train address loaded. Connect to JMRI, then tap Acquire.','var(--cy)');
+    };
+    const del=document.createElement('button');
+    del.className='btn';
+    del.textContent='Delete';
+    del.onclick=()=>{
+      if(!confirm('Delete '+l.name+' from Saved Trains?'))return;
+      locos=locos.filter(x=>x.id!==l.id);
+      P('fnplug_locos',locos);
+      renderLocos();
+    };
+    actions.append(use,del);
+    card.append(img,name,detail,actions);
+    list.appendChild(card);
+  });
+}
+
+$('#saveLoco').onclick=()=>{
+  const name=$('#locoName').value.trim();
+  const model=$('#locoModel').value.trim();
+  const address=String(Number($('#locoAddress').value));
+  if(!name){say('Enter a train name.','var(--rd)');return;}
+  if(!Number.isInteger(Number(address))||Number(address)<1||!$('#locoAddress').value.trim()){
+    say('Enter a valid JMRI locomotive address.','var(--rd)');return;
+  }
+  const loco={id:Date.now().toString()+'_'+Math.random().toString(36).slice(2,7),name,model,address,photo:pendingPhoto};
+  locos.push(loco);
+  try{
+    P('fnplug_locos',locos);
+    if(S('fnplug_locos',[]).length!==locos.length)throw new Error('Storage unavailable');
+  }catch(e){
+    locos.pop();
+    say('Could not save. Your device may be low on storage; try a smaller picture.','var(--rd)');
+    return;
+  }
+  $('#locoName').value='';
+  $('#locoModel').value='';
+  $('#locoAddress').value='';
+  photoInput.value='';
+  pendingPhoto='';
+  photoPreview.removeAttribute('src');
+  photoPreview.style.display='none';
+  renderLocos();
+  say('Train saved on this device.','var(--gn)');
+};
+
+renderLocos();
 
 // TURNOUT MAP
 
