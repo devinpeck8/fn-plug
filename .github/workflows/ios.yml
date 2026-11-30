@@ -22,7 +22,7 @@ jobs:
           needle = 'func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {'
           if needle not in s:
               raise SystemExit('Could not find AppDelegate launch method; refusing to build without screen-awake support')
-          s = s.replace(needle, needle + '\n        UIApplication.shared.isIdleTimerDisabled = true', 1)
+          s = s.replace(needle, needle + '\\n        UIApplication.shared.isIdleTimerDisabled = true', 1)
           p.write_text(s)
           PY
       - name: Network permissions
@@ -39,31 +39,40 @@ jobs:
           $B -c "Delete :NSBonjourServices" $P || true
           $B -c "Add :NSBonjourServices array" $P
           $B -c "Add :NSBonjourServices:0 string _http._tcp" $P
-      - name: Build
+      - name: Build and package signed-for-resigning IPA
         run: |
+          set -euo pipefail
           cd ios/App
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
           mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/App.app Payload/
-          zip -r ../../FNPlug.ipa Payload
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.0.3" Payload/App.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${GITHUB_RUN_NUMBER}" Payload/App.app/Info.plist
+          # Apply an ad-hoc signature and generate CodeResources so cloud signing
+          # services can replace it with the registered device's distribution signature.
+          codesign --force --deep --sign - --timestamp=none Payload/App.app
+          codesign --verify --deep --strict --verbose=2 Payload/App.app
+          ditto -c -k --sequesterRsrc --keepParent Payload ../../FNPlug.ipa
+          cd ../..
+          unzip -t FNPlug.ipa
+          test "$(unzip -Z1 FNPlug.ipa | head -1)" = "Payload/"
+          test "$(unzip -Z1 FNPlug.ipa | grep -c '^Payload/App.app/Info.plist$')" -eq 1
       - uses: actions/upload-artifact@v4
         with: { name: FNPlug-ipa, path: FNPlug.ipa }
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.2
-          name: The FN Plug v1.0.2
+          tag_name: v1.0.3
+          name: The FN Plug v1.0.3
           body: |
-            The FN Plug v1.0.2 adds:
-
-            - Keep Screen Awake while the app is open.
-            - D-pad left: Call Tower (JMRI function F13).
+            The FN Plug v1.0.3:
+            - Fixes app startup and navigation tabs.
+            - Fixes the turnout map selector.
+            - D-pad left: Call Tower (JMRI function F11).
             - D-pad right: Crew Talk (JMRI function F6).
-            - On-screen Call Tower and Crew Talk function controls.
+            - Keeps the iPhone screen awake while the app is open.
 
-            Note: Crew Talk and Call Tower are currently sent as generic JMRI function commands F6 (Crew Talk) and F13 (Call Tower). Their actual sound behavior depends on locomotive and command-station support; native MTH DCS command integration is not included in this release.
-
-            This is an unsigned iOS IPA. Sign it with your iOS signing service before installing.
+            The IPA is ad-hoc signed for transfer to a signing service. Sign it with your registered iOS signing service before installing.
           files: FNPlug.ipa
           make_latest: true
         env:
