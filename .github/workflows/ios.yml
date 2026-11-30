@@ -17,6 +17,7 @@ jobs:
             sleep 15
           done
           exit 1
+      - run: npm run build:bluetooth
       - run: npx cap add ios
       - run: npm run assets
       - run: npx cap sync ios
@@ -43,6 +44,8 @@ jobs:
           $B -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" $P
           $B -c "Delete :NSLocalNetworkUsageDescription" $P || true
           $B -c "Add :NSLocalNetworkUsageDescription string 'Connect to JMRI on your layout network'" $P
+          $B -c "Delete :NSBluetoothAlwaysUsageDescription" $P || true
+          $B -c "Add :NSBluetoothAlwaysUsageDescription string 'The FN Plug scans for and connects to your Bluetooth locomotive'" $P
           $B -c "Delete :NSBonjourServices" $P || true
           $B -c "Add :NSBonjourServices array" $P
           $B -c "Add :NSBonjourServices:0 string _http._tcp" $P
@@ -53,7 +56,7 @@ jobs:
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
           mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/App.app Payload/
-          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.0.5" Payload/App.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.0.6" Payload/App.app/Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${GITHUB_RUN_NUMBER}" Payload/App.app/Info.plist
           # Apply an ad-hoc signature and generate CodeResources so cloud signing
           # services can replace it with the registered device's distribution signature.
@@ -70,13 +73,14 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.5
-          name: The FN Plug v1.0.5
+          name: The FN Plug v1.0.6
           body: |
             The FN Plug v1.0.5 (Bluetooth removed):
             - Fixes app startup and navigation tabs.
             - Fixes the turnout map selector.
             - D-pad left: Call Tower (JMRI function F11).
             - D-pad right: Crew Talk (JMRI function F6).
+            - Adds an iOS-only Bluetooth scan and locomotive pairing screen.
             - Keeps the iPhone screen awake while the app is open.
 
             The IPA is ad-hoc signed for transfer to a signing service. Sign it with your registered iOS signing service before installing.
