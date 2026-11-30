@@ -168,6 +168,7 @@ margin-top:8px
 <nav>
 <button class="a" data-t="thr">Throttle</button>
 <button data-t="roster">Saved Trains</button>
+<button data-t="bluetooth">Bluetooth</button>
 <button data-t="map">Map</button>
 <button data-t="set">Setup</button>
 </nav>
@@ -213,6 +214,25 @@ Pad: L-stick/triggers speed · A horn · B bell · X light · Y direction · D-p
 <img id="photoPreview" class="photo-preview" alt="Selected train preview">
 <button class="btn on" id="saveLoco" style="width:100%">Save Train</button>
 <div id="locoList" class="train-grid"></div>
+</section>
+
+<section class="tab" id="bluetooth">
+<h3 style="margin:4px 0 12px">Lionel Bluetooth</h3>
+<p class="pad" style="text-align:left;margin:0 0 12px">Scan for a nearby Lionel LionChief Bluetooth locomotive. Select an engine to open its dedicated Bluetooth throttle.</p>
+<button class="btn on" id="btScan" style="width:100%">Scan for Lionel Engines</button>
+<div id="btStatus" role="status" style="margin:12px 0;min-height:38px;text-align:center">Ready to scan.</div>
+<div id="btDevices" class="train-grid"></div>
+<div id="btSelected" class="train-card" style="margin-top:14px" hidden>
+<b id="btEngineName">Lionel locomotive</b><small id="btConnection">Not connected</small>
+<div id="btControls" hidden>
+<div id="btSpeedValue" style="font-size:48px;font-weight:800;text-align:center;color:var(--cy)">0%</div>
+<input id="btSpeed" type="range" min="0" max="100" value="0">
+<div class="row"><button class="btn" id="btReverse">◀ Reverse</button><button class="btn stop" id="btStop">STOP</button><button class="btn on" id="btForward">Forward ▶</button></div>
+<div class="row"><button class="btn" id="btHorn">Hold Horn</button><button class="btn" id="btBell">Bell</button><button class="btn" id="btLights">Lights</button></div>
+</div>
+<button class="btn" id="btDisconnect" style="width:100%;margin-top:10px" hidden>Disconnect</button>
+</div>
+<p class="pad" style="margin-top:14px">Lionel LionChief BLE command support is based on a community-documented profile. Service identifiers and commands may vary by locomotive model.</p>
 </section>
 
 <section class="tab" id="map">
@@ -966,5 +986,6 @@ if ('serviceWorker' in navigator) {
 }
 
 </script>
+<script src="./bluetooth.js"></script>
 </body>
 </html>
