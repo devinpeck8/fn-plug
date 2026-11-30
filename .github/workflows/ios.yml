@@ -72,10 +72,10 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.5
+          tag_name: v1.0.6
           name: The FN Plug v1.0.6
           body: |
-            The FN Plug v1.0.5 (Bluetooth removed):
+            The FN Plug v1.0.6 (iOS Bluetooth pairing preview):
             - Fixes app startup and navigation tabs.
             - Fixes the turnout map selector.
             - D-pad left: Call Tower (JMRI function F11).
